@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gather · Family Reader</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./engine.js"></script>
+    <script defer src="./vendor/fflate.js"></script>
+    <script defer src="./local-store.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <a href="./" class="brand">Gather <span>FAMILY READER</span></a
+      ><button id="historyBtn" class="quiet">Reading history</button>
+    </header>
+    <main>
+      <div id="message" role="status" aria-live="polite"></div>
+      <section id="setup">
+        <div class="intro">
+          <p class="eyebrow">A LITTLE READING. EVERY DAY.</p>
+          <h1>Time together.<br />Words that grow.</h1>
+          <p>Take turns, notice progress, and keep the focus on your family.</p>
+        </div>
+        <div id="resumeBox" class="panel" hidden>
+          <h2>Your last reading is ready</h2>
+          <p id="resumeTitle"></p>
+          <button id="resumeBtn">Resume paused session</button
+          ><button id="discardBtn" class="quiet">Discard draft</button>
+        </div>
+        <p id="storageMode" class="hint"></p>
+        <details id="browserTools" class="panel" hidden>
+          <summary>Backups &amp; moving between computers</summary>
+          <p>Saved readers, vocabulary and history stay on this browser. Import the JSON export from your Python app or another browser. Import replaces saved data; it does not merge it.</p>
+          <button id="exportLocalBackup" type="button">Export backup</button>
+          <label>Import vocabulary &amp; history backup<input id="backupJSON" type="file" accept=".json,application/json"></label>
+        </details>
+        <div class="setup-grid">
+          <section class="panel">
+            <div class="section-number">01 / WHO’S READING?</div>
+            <h2>Your readers</h2>
+            <div id="readerList"></div>
+            <p class="hint">
+              Adult mode is always available and never changes a child’s stats.
+            </p>
+            <details>
+              <summary>Add a reader / import vocabulary</summary>
+              <form id="readerForm">
+                <label
+                  >Name<input
+                    id="readerName"
+                    required
+                    maxlength="60"
+                    placeholder="First name" /></label
+                ><label
+                  >Known words (optional)<textarea
+                    id="readerVocab"
+                    rows="3"
+                    placeholder="Paste words, or choose a vocabulary file below"
+                  ></textarea></label
+                ><input id="vocabFile" type="file" accept=".txt" /><button>
+                  Add reader
+                </button>
+              </form>
+            </details>
+          </section>
+          <section class="panel">
+            <div class="section-number">02 / WHAT SHALL WE READ?</div>
+            <h2>Choose a passage</h2>
+            <div class="tabs">
+              <button id="scriptureTab" class="quiet">Scripture</button
+              ><button id="textTab" class="quiet">Text, webpage or book</button>
+            </div>
+            <div id="scriptureImport" hidden>
+              <label>Optional: import a different scripture JSON<input id="scriptureJSON" type="file" accept=".json,application/json"></label>
+              <p class="hint">Stored privately in this browser; the file is not uploaded to GitHub.</p>
+            </div>
+            <form id="scriptureForm">
+              <label
+                >Book<input id="book" placeholder="1 Nephi" required /></label
+              ><label
+                >Chapter<input
+                  id="chapter"
+                  type="number"
+                  min="1"
+                  value="1"
+                  required /></label
+              ><button>Load chapter</button>
+              <p id="scriptureHelp" class="hint">Uses your existing lds-scriptures.json file.</p>
+            </form>
+            <form id="textForm" hidden>
+              <label
+                >Passage title<input
+                  id="textTitle"
+                  placeholder="Tonight’s reading"
+                  maxlength="200" /></label
+              ><label
+                >Paste a passage<textarea
+                  id="passage"
+                  rows="7"
+                  placeholder="Paste scripture, an article, or a chapter…"
+                  maxlength="200000"
+                ></textarea></label
+              ><label
+                >Or import a file<input
+                  id="sourceFile"
+                  type="file"
+                  accept=".txt,.md,.html,.htm,.epub"
+              /></label>
+              <p class="hint">
+                TXT, saved webpages (HTML), and DRM-free EPUB. For a webpage,
+                paste its article text or upload the saved HTML. One chapter at
+                a time works best.
+              </p>
+              <button>Load passage</button>
+            </form>
+            <button id="demoBtn" class="quiet">Try a short sample</button>
+          </section>
+        </div>
+      </section>
+      <section id="reading" hidden>
+        <div class="reading-title">
+          <div>
+            <p class="eyebrow">READ TOGETHER</p>
+            <h1 id="passageTitle"></h1>
+          </div>
+        </div>
+        <p id="difficulty" class="hint"></p>
+        <section class="reader-bar">
+          <div>
+            <label>Whose turn?<select id="activeReader"></select></label>
+          </div>
+          <div class="live">
+            <strong id="timer">0:00</strong><span id="timerStatus">Paused</span>
+          </div>
+          <div class="live">
+            <strong id="correct">0 / 0</strong><span>correct / attempted</span>
+          </div>
+          <div class="live">
+            <strong id="wpm">—</strong><span>correct words / min</span>
+          </div>
+          <button id="timerBtn">Start timer <kbd>S</kbd></button>
+          <button id="finishBtn">Review &amp; finish</button>
+        </section>
+        <div class="controls">
+          <button id="correctBtn">Correct <kbd>C</kbd></button
+          ><button id="missBtn" class="secondary">
+            Needs help <kbd>V</kbd></button
+          ><button id="undoBtn" class="quiet">Undo <kbd>B</kbd></button
+          ><button id="switchBtn" class="quiet">Next reader <kbd>X</kbd></button
+          ><button id="adultBtn" class="quiet">Adult turn <kbd>A</kbd></button
+          ><button id="nextVerseBtn" class="quiet">
+            Next verse <kbd>J</kbd></button
+          ><button id="previousVerseBtn" class="quiet">
+            Previous verse <kbd>K</kbd>
+          </button>
+        </div>
+        <p id="readingHint" class="hint">
+          Start the timer when your child begins. Switching readers pauses it;
+          press S to begin the next turn. Click a word to move there without
+          scoring skipped words.
+        </p>
+        <div class="legend">
+          <span>Known words</span
+          ><span class="unknown">Underlined = not yet in vocabulary</span
+          ><label
+            >Text size
+            <input id="textSize" type="range" min="20" max="42" value="28"
+          /></label>
+        </div>
+        <div id="verses"></div>
+        <p id="endMessage" hidden>
+          Passage complete. Review your session to save vocabulary and stats.
+        </p>
+      </section>
+      <section id="review" hidden>
+        <div class="controls action-bar" aria-label="Review actions">
+          <button id="saveBtn">Save vocabulary &amp; session</button
+          ><button id="backBtn" class="quiet">Back to reading</button>
+        </div>
+        <p class="eyebrow">TODAY’S PROGRESS</p>
+        <h1>A few more words.<br />A little more confidence.</h1>
+        <p>
+          Confirm words to add or remove. One correct reading suggests a word to
+          review; it does not automatically mean mastery.
+        </p>
+        <div id="reviewRows"></div>
+
+        <p class="hint">
+          Saving updates vocabulary and appends this session to reading history
+          together. Retrying a save will not duplicate it.
+        </p>
+      </section>
+      <section id="history" hidden>
+        <p class="eyebrow">THE BIGGER PICTURE</p>
+        <h1>Reading history</h1>
+        <div class="controls action-bar" aria-label="History actions">
+          <a id="statsDownload" class="button" href="#" download>Download stats CSV</a
+          ><a id="backupDownload" class="button secondary" href="#" download
+            >Export vocabulary &amp; history</a
+          ><button id="homeBtn" class="quiet">Done / Back</button>
+        </div>
+        <div id="historyRows"></div>
+      </section>
+      <footer>Gather · Small steps, shared stories.</footer>
+    </main>
+  </body>
+</html>

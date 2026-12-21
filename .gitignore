@@ -1,0 +1,7 @@
+data/
+__pycache__/
+*.pyc
+reading-backup*.json
+reading-stats*.csv
+*.sqlite*
+*.db
