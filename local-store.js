@@ -123,11 +123,62 @@
     const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportBackup(){download('reading-backup.json',JSON.stringify(read(),null,2),'application/json');}
+  function mergePlan(current, incoming) {
+    const result=clone(current), mapping=new Map(), matches=[];
+    const nameKey=name=>name.trim().toLocaleLowerCase();
+    for(const reader of incoming.readers) {
+      const byId=result.readers.find(r=>r.id===reader.id);
+      const byName=result.readers.filter(r=>nameKey(r.name)===nameKey(reader.name));
+      if(byName.length>1 || (byId && byName.some(r=>r.id!==byId.id))) throw Error('Ambiguous profile match for '+reader.name+'. No data changed.');
+      const target=byId||byName[0];
+      if(target) {
+        mapping.set(reader.id,target.id);
+        matches.push(reader.name+' → '+target.name+' (combine)');
+        target.vocabulary=[...new Set([...target.vocabulary,...reader.vocabulary])].sort();
+      } else {
+        mapping.set(reader.id,reader.id);result.readers.push(clone(reader));
+        matches.push(reader.name+' (new profile)');
+      }
+    }
+    // Compare stable session content, ignoring reader display names and key order.
+    const canonical=value=>JSON.stringify(normalize(value));
+    function normalize(value) {
+      if(Array.isArray(value))return value.map(normalize);
+      if(value && typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,normalize(value[k])]));
+      return value;
+    }
+    const comparable=session=>({...session,readers:session.readers.map(({name,...row})=>row).sort((a,b)=>a.id.localeCompare(b.id))});
+    let added=0, skipped=0;
+    for(const session of incoming.sessions) {
+      const mapped=clone(session);
+      mapped.readers=mapped.readers.map(row=>({...row,id:mapping.get(row.id)}));
+      if(new Set(mapped.readers.map(r=>r.id)).size!==mapped.readers.length)throw Error('Two readers in a session would become the same profile. No data changed.');
+      const existing=result.sessions.find(s=>s.id===mapped.id);
+      if(existing) {
+        if(canonical(comparable(existing))!==canonical(comparable(mapped)))throw Error('A session with the same ID has different data. Merge stopped without changing saved data.');
+        skipped++;
+      } else {result.sessions.push(mapped);added++;}
+    }
+    validate(result);
+    return {state:result,matches,added,skipped};
+  }
+  function previewMerge(text) {
+    const current=read();const plan=mergePlan(current,validate(JSON.parse(text)));
+    return {matches:plan.matches,added:plan.added,skipped:plan.skipped,revision:JSON.stringify(current)};
+  }
+  async function mergeBackup(text,revision) {
+    const incoming=validate(JSON.parse(text));
+    return mutate(current=>{
+      if(JSON.stringify(current)!==revision)throw Error('Saved data changed in another tab. Choose the backup again to review a fresh merge.');
+      const plan=mergePlan(current,incoming);
+      current.readers=plan.state.readers;current.sessions=plan.state.sessions;
+    });
+  }
   async function importBackup(text){const state=validate(JSON.parse(text));return mutate(current=>{current.readers=clone(state.readers);current.sessions=clone(state.sessions);});}
   function exportCSV(){
     const lines=[['session_id','date_utc','passage','reader','attempted','correct','accuracy_percent','timed_seconds','timed_correct','timed_attempted','correct_wpm','vocab_added','vocab_removed']];
     for(const s of read().sessions)for(const r of s.readers)lines.push([s.id,s.created,s.title,r.name,r.attempted,r.correct,r.attempted?(r.correct*100/r.attempted).toFixed(1):'',r.elapsedMs/1000,r.timedCorrect,r.timedAttempted,r.elapsedMs?(r.timedCorrect*60000/r.elapsedMs).toFixed(1):'',r.added,r.removed]);
     const csv=lines.map(row=>row.map(v=>{let s=String(v);if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}).join(',')).join('\r\n');download('reading-stats.csv',csv,'text/csv');
   }
-  root.GatherStorage={api,draftKey,importScriptures,exportBackup,importBackup,exportCSV,validate};
+  root.GatherStorage={api,draftKey,importScriptures,exportBackup,importBackup,exportCSV,validate,previewMerge,mergeBackup};
 })(globalThis);

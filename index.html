@@ -32,8 +32,9 @@
         <p id="storageMode" class="hint"></p>
         <details id="browserTools" class="panel" hidden>
           <summary>Backups &amp; moving between computers</summary>
-          <p>Saved readers, vocabulary and history stay on this browser. Import the JSON export from your Python app or another browser. Import replaces saved data; it does not merge it.</p>
+          <p>Saved readers, vocabulary and history stay on this browser. Import the JSON export from your Python app or another browser. Choose Merge to combine matching profiles and keep history, or Replace to restore a backup. Merge matches by profile ID or name (ignoring case and surrounding spaces); the confirmation lists the matches. Known words are combined, so previously removed words can return.</p>
           <button id="exportLocalBackup" type="button">Export backup</button>
+          <label>Import mode<select id="backupMode"><option value="merge">Merge with this browser’s data</option><option value="replace">Replace this browser’s data</option></select></label>
           <label>Import vocabulary &amp; history backup<input id="backupJSON" type="file" accept=".json,application/json"></label>
         </details>
         <div class="setup-grid">

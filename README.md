@@ -19,11 +19,13 @@ For a local preview, serve this directory with `python -m http.server 8000`, the
 2. On the start screen, expand **Backups & moving between computers** and click **Export backup**. History also has **Export vocabulary & history**.
 3. Move the downloaded `reading-backup.json` to the other computer.
 4. Open the same published app there, expand the backup controls, and choose **Import vocabulary & history backup**.
-5. Check the reader/session counts and confirm replacement.
+5. Choose **Merge** (the default) or **Replace**, review the confirmation, and accept.
 
 The backup contains reader profiles, vocabulary, and saved session statistics. It does not contain unfinished reading drafts, imported book files, or a custom scripture dataset. Import custom scripture JSON separately if needed. The included scriptures are already available on every computer.
 
-Import **replaces**, rather than merges, saved data on that browser. Invalid backups are rejected before replacement. If existing data is present, the app initiates a backup download before importing; keep that file. Finish or discard any current draft before importing. When switching back, export from the computer used most recently and import that newest backup. This is manual transfer, not automatic synchronization; separate histories from simultaneous use are not merged.
+**Merge** keeps existing profiles and history. It matches profile IDs first, then names ignoring case and surrounding spaces. The confirmation lists matches; cancel if any are wrong. Differently named profiles with different IDs are added separately. Known-word lists are combined, which can restore words removed on the other computer. Sessions with the same ID and matching contents are skipped, so importing twice does not double-count. Conflicting session IDs or ambiguous profiles stop the merge without changing saved data. Different session IDs remain separate, even if their dates or passages are similar.
+
+**Replace** restores the backup in place of all saved profiles and history. Both modes download a backup of current data before saving and reject invalid data before writing. Finish or discard the current draft first. Export/import is manual transfer, not automatic synchronization.
 
 To migrate from the Python edition, open its History page and choose **Export vocabulary & history**, then import that JSON here. Copying the SQLite database is not necessary. Importing browser JSON back into the Python edition is not supported by its UI.
 
@@ -48,7 +50,7 @@ The app must initially load from the website. This release does not include a se
 
 ## Scripture source
 
-The supplied `lds-scriptures.json` is from [LDS Documentation Project export](https://github.com/beandog/lds-scriptures) and is included here as `scriptures.json`: **41,995 verses** covering the KJV Bible, Book of Mormon, Doctrine and Covenants, and Pearl of Great Price.
+The supplied `lds-scriptures.json` was verified byte-for-byte against the [LDS Documentation Project export](https://github.com/beandog/lds-scriptures) and is included here as `scriptures.json`: **41,995 verses** covering the KJV Bible, Book of Mormon, Doctrine and Covenants, and Pearl of Great Price.
 
 The upstream README states **“Copyright: public domain.”** The [project website](https://scriptures.nephi.org/) describes the material as public domain in the USA. This is the project's scripture-text export, not permission to redistribute other modern study aids, illustrations, or website content.
 

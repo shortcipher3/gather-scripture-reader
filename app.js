@@ -634,9 +634,15 @@ if (window.GatherStorage) {
       if (file.size > 20000000) throw Error("Backup exceeds 20 MB.");
       const text = await file.text();
       const state = GatherStorage.validate(JSON.parse(text));
-      if (!confirm(`Replace this browser's readers and saved history with ${state.readers.length} readers and ${state.sessions.length} sessions from this backup? A backup of the current saved data will be downloaded first.`)) return;
+      const merging = $("backupMode").value === "merge";
+      const preview = merging ? GatherStorage.previewMerge(text) : null;
+      const prompt = merging
+        ? `Merge these profiles?\n${preview.matches.join("\n")}\n\nAdd ${preview.added} sessions; skip ${preview.skipped} already saved sessions. Known words will be combined, including words removed in the other copy. A backup of current data will be downloaded first.`
+        : `Replace this browser's readers and saved history with ${state.readers.length} readers and ${state.sessions.length} sessions from this backup? A backup of the current saved data will be downloaded first.`;
+      if (!confirm(prompt)) return;
       GatherStorage.exportBackup();
-      await GatherStorage.importBackup(text);
+      if (merging) await GatherStorage.mergeBackup(text, preview.revision);
+      else await GatherStorage.importBackup(text);
       await bootstrap();
       message("Backup imported. Readers, vocabulary and saved history are ready on this browser.");
     } finally { $("backupJSON").value = ""; }
